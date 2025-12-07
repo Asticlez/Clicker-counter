@@ -1,0 +1,88 @@
+version: "3.8"
+services:
+  backend:
+    build: ./backend
+    image: asticlez67/clicker-backend:v1
+    container_name: clicker-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - DB_USER=asticlez67
+      - DB_PASSWORD=tonkar16062547
+      - DB_HOST=db
+      - DB_NAME=clicker
+      - DB_PORT=5432
+      - RABBIT_HOST=rabbitmq
+    depends_on:
+      - db
+      - rabbitmq
+
+  frontend:
+    build: ./frontend
+    image: asticlez67/clicker-frontend:v1
+    container_name: clicker-frontend
+    stdin_open: true
+    ports:
+      - "3000:3000"
+
+  history:
+    build: ./history
+    container_name: clicker-history
+    environment:
+      - DB_USER=asticlez67
+      - DB_PASSWORD=tonkar16062547
+      - DB_HOST=db
+      - DB_NAME=clicker
+      - DB_PORT=5432
+      - RABBIT_HOST=rabbitmq
+    depends_on:
+      - db
+      - rabbitmq
+
+  # NEW: Logger Service
+  logger:
+    # build: ./logger
+    image: asticlez67/clicker-plugin:P2
+    container_name: clicker-logger
+    environment:
+      - RABBIT_HOST=rabbitmq
+    # Map the logs folder so you can see the file in Windows!
+    volumes:
+      - ./logs:/app/logs
+    depends_on:
+      - rabbitmq
+
+  nginx:
+    image: nginx:alpine
+    container_name: clicker-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./EngineX/nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - backend
+      - frontend
+
+  db:
+    image: postgres:15-alpine
+    container_name: clicker-db
+    environment:
+      POSTGRES_USER: asticlez67
+      POSTGRES_PASSWORD: tonkar16062547
+      POSTGRES_DB: clicker
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: clicker-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    hostname: rabbitmq
+
+volumes:
+  postgres_data:
